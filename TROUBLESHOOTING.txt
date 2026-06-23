@@ -1,0 +1,292 @@
+═══════════════════════════════════════════════════════════════════════════════
+              LOAN APPROVAL SYSTEM - TROUBLESHOOTING GUIDE
+═══════════════════════════════════════════════════════════════════════════════
+
+"http://localhost:8501 is not working" - FIX IT
+═══════════════════════════════════════════════════════════════════════════════
+
+Step 1: CHECK IF STREAMLIT IS RUNNING
+--------------------------------------
+
+In terminal, run:
+    lsof -i :8501
+
+Expected output: Should show streamlit process
+
+If NOTHING appears:
+  ❌ Streamlit is NOT running
+  ✅ Go to Step 2
+
+
+Step 2: CHECK VIRTUAL ENVIRONMENT IS ACTIVATED
+-----------------------------------------------
+
+In terminal, look at the prompt:
+
+If you see:   (venv) $ .....................  ✅ GOOD - venv is activated
+If you see:   $ ..........................  ❌ BAD - venv is NOT activated
+
+To activate:
+    source venv/bin/activate
+
+Should show: (venv) $
+
+
+Step 3: CHECK DEPENDENCIES ARE INSTALLED
+------------------------------------------
+
+Run:
+    python -c "import streamlit, fastapi, anthropic; print('✓ All installed')"
+
+If you see:   ✓ All installed ............. ✅ GOOD
+If you see:   ModuleNotFoundError ......... ❌ BAD - install them
+
+To install:
+    pip install -r requirements.txt
+
+Wait for completion (may take 2-3 minutes)
+
+
+Step 4: CHECK ENVIRONMENT FILE
+-------------------------------
+
+Check if .env exists:
+    cat .env | head -5
+
+You should see:
+    ANTHROPIC_API_KEY=sk_...
+
+If you see:   ANTHROPIC_API_KEY=your_api_key_here
+❌ BAD - You haven't set your API key!
+
+Fix it:
+    nano .env
+    Replace: ANTHROPIC_API_KEY=your_api_key_here
+    With: ANTHROPIC_API_KEY=sk_your_actual_key_from_console.anthropic.com
+    Save: Ctrl+X, Y, Enter
+
+
+Step 5: TRY STARTING AGAIN
+---------------------------
+
+Make sure you:
+  ✅ Are in correct directory: /home/ubuntu/Documents/Loan_Application
+  ✅ Have activated venv: source venv/bin/activate
+  ✅ Have set API key in .env
+  ✅ Have installed dependencies: pip install -r requirements.txt
+
+Then run:
+    streamlit run ui/streamlit_app.py --server.port=8501
+
+Wait for: "Local URL: http://localhost:8501"
+
+Then open browser to: http://localhost:8501
+
+
+═══════════════════════════════════════════════════════════════════════════════
+COMMON ERRORS & FIXES
+═══════════════════════════════════════════════════════════════════════════════
+
+ERROR: "command not found: python"
+────────────────────────────────
+Use python3 instead:
+    ❌ python -m venv venv
+    ✅ python3 -m venv venv
+
+
+ERROR: "ModuleNotFoundError: No module named 'streamlit'"
+──────────────────────────────────────────────────────
+Solution 1: Install dependencies
+    pip install -r requirements.txt
+
+Solution 2: Activate virtual environment
+    source venv/bin/activate
+    (should show (venv) $ in terminal)
+
+Solution 3: Check you're in right directory
+    cd /home/ubuntu/Documents/Loan_Application
+
+
+ERROR: "ModuleNotFoundError: No module named 'app'"
+────────────────────────────────────────────────
+Make sure you're in the right directory:
+    cd /home/ubuntu/Documents/Loan_Application
+    pwd
+    # Should show: /home/ubuntu/Documents/Loan_Application
+
+
+ERROR: "ANTHROPIC_API_KEY environment variable not set"
+───────────────────────────────────────────────────────
+Fix in .env:
+    nano .env
+    Add: ANTHROPIC_API_KEY=sk_your_key_here
+    Save: Ctrl+X, Y, Enter
+
+Verify:
+    cat .env | grep ANTHROPIC_API_KEY
+
+
+ERROR: "Port 8501 already in use"
+─────────────────────────────────
+Option 1: Kill the other process
+    lsof -i :8501 | grep LISTEN | awk '{print $2}' | xargs kill -9
+    streamlit run ui/streamlit_app.py --server.port=8501
+
+Option 2: Use different port
+    streamlit run ui/streamlit_app.py --server.port=8502
+    Visit: http://localhost:8502
+
+
+ERROR: "Connection refused when visiting http://localhost:8501"
+──────────────────────────────────────────────────────────────
+Streamlit is not running!
+
+Check:
+    lsof -i :8501
+    # Should show streamlit process
+
+If nothing shows, start it:
+    source venv/bin/activate
+    streamlit run ui/streamlit_app.py --server.port=8501
+
+Wait for: "Local URL: http://localhost:8501"
+
+
+ERROR: "Connection refused" from FastAPI (port 8000)
+────────────────────────────────────────────────────
+FastAPI backend is not running!
+
+Check:
+    lsof -i :8000
+
+If nothing shows, start it in a NEW terminal:
+    source venv/bin/activate
+    python -m app.main
+
+Wait for: "Uvicorn running on http://0.0.0.0:8000"
+
+
+ERROR: "WARNING: Pydantic serializer warnings"
+──────────────────────────────────────────────
+This is just a warning, can be ignored. System should still work.
+
+If issues, try:
+    pip install --upgrade pydantic
+
+
+ERROR: When submitting application: "Connection to API failed"
+──────────────────────────────────────────────────────────────
+The FastAPI backend is not running!
+
+Check Terminal 1 - should show:
+    INFO:     Uvicorn running on http://0.0.0.0:8000
+    INFO:     Application startup complete
+
+If not running, start it:
+    Terminal 1: python -m app.main
+
+
+ERROR: Application submits but takes >10 seconds
+──────────────────────────────────────────────
+Normal first request is 5-7 seconds (model loading)
+Subsequent requests should be 3-5 seconds
+
+If it takes much longer:
+  - Check internet connection
+  - Check ANTHROPIC_API_KEY is valid
+  - Check backend logs (Terminal 1) for errors
+
+
+═══════════════════════════════════════════════════════════════════════════════
+QUICK FIX CHECKLIST
+═══════════════════════════════════════════════════════════════════════════════
+
+Run this in order:
+
+1. Check directory:
+   pwd
+   # Should show: /home/ubuntu/Documents/Loan_Application
+
+2. Activate venv:
+   source venv/bin/activate
+   # Should show: (venv) $
+
+3. Verify API key:
+   grep ANTHROPIC_API_KEY .env
+   # Should show: ANTHROPIC_API_KEY=sk_...
+
+4. Check Streamlit installed:
+   python -c "import streamlit; print('✓ Streamlit installed')"
+
+5. Check FastAPI running:
+   lsof -i :8000
+   # Should show: python running on port 8000
+
+6. Check Streamlit running:
+   lsof -i :8501
+   # Should show: streamlit running on port 8501
+
+7. Visit in browser:
+   http://localhost:8501
+   # Should load the interface
+
+
+═══════════════════════════════════════════════════════════════════════════════
+IF ALL ELSE FAILS - RESET EVERYTHING
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Kill all Python processes:
+   pkill -f "python"
+
+2. Remove and recreate venv:
+   rm -rf venv
+   python3 -m venv venv
+
+3. Reinstall everything:
+   source venv/bin/activate
+   pip install --upgrade pip setuptools wheel
+   pip install -r requirements.txt
+
+4. Reset database:
+   rm -f loan_app.db
+
+5. Start fresh:
+   source venv/bin/activate
+   python -c "from app.models import init_db; init_db(); print('✓ Database ready')"
+
+6. Start backend (Terminal 1):
+   source venv/bin/activate
+   python -m app.main
+
+7. Start frontend (Terminal 2):
+   source venv/bin/activate
+   streamlit run ui/streamlit_app.py --server.port=8501
+
+
+═══════════════════════════════════════════════════════════════════════════════
+STILL NOT WORKING?
+═══════════════════════════════════════════════════════════════════════════════
+
+Provide this information:
+
+1. Your current directory:
+   pwd
+
+2. Your terminal prompt:
+   (shows venv activated or not)
+
+3. Error message you see:
+   (exact error text)
+
+4. What commands you ran:
+   (step by step)
+
+5. Backend status:
+   lsof -i :8000
+
+6. Frontend status:
+   lsof -i :8501
+
+With this info, we can diagnose and fix quickly!
+
+═══════════════════════════════════════════════════════════════════════════════
